@@ -2,162 +2,254 @@
   <div class="coordinate-picker-app">
     <!-- 顶部操作栏 -->
     <header class="app-header">
-      <div class="header-left">
-        <div class="brand">
-          <el-icon class="brand-icon" :size="22"><MapLocation /></el-icon>
-          <span class="title">天地图在线坐标拾取系统</span>
+      <div class="header-top-row">
+        <div class="header-left">
+          <div class="brand">
+            <el-icon class="brand-icon" :size="22"><MapLocation /></el-icon>
+            <span class="title">天地图在线坐标拾取系统</span>
+          </div>
+          <div class="header-links">
+            <el-link
+              type="primary"
+              :underline="false"
+              href="https://lbs.amap.com/tools/picker"
+              target="_blank"
+              rel="noopener noreferrer"
+            >高德坐标拾取</el-link>
+            <el-link
+              type="success"
+              :underline="false"
+              href="https://api.map.baidu.com/lbsapi/getpoint/index.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >百度坐标拾取</el-link>
+          </div>
         </div>
-        <div class="header-links">
-          <el-link
-            type="primary"
-            :underline="false"
-            href="https://lbs.amap.com/tools/picker"
-            target="_blank"
-            rel="noopener noreferrer"
-          >高德坐标拾取</el-link>
-          <el-link
-            type="success"
-            :underline="false"
-            href="https://api.map.baidu.com/lbsapi/getpoint/index.html"
-            target="_blank"
-            rel="noopener noreferrer"
-          >百度坐标拾取</el-link>
-        </div>
-      </div>
-      <div class="header-right">
-        <!-- 更改天地图密钥 -->
-        <div ref="tkChangeRef" class="tk-change">
-          <button
-            type="button"
-            class="tk-trigger"
-            :class="{ active: tkPopoverOpen, custom: hasCustomTdtKey }"
-            title="天地图密钥更改"
-            @click="toggleTkPopover"
-          >
-            <el-icon><Key /></el-icon>
-            <span>密钥更改</span>
-            <span v-if="hasCustomTdtKey" class="tk-dot" title="当前使用自定义密钥"></span>
-          </button>
-          <transition name="el-zoom-in-top">
-            <div v-show="tkPopoverOpen" class="tk-popover">
-              <div class="popover-header">
-                <span class="popover-title">天地图密钥更改</span>
+
+        <div class="header-top-actions">
+          <!-- 更改天地图密钥 -->
+          <div ref="tkChangeRef" class="tk-change">
+            <button
+              type="button"
+              class="tk-trigger"
+              :class="{ active: tkPopoverOpen, custom: hasCustomTdtKey }"
+              title="天地图密钥更改"
+              @click="toggleTkPopover"
+            >
+              <el-icon><Key /></el-icon>
+              <span class="tk-trigger-label">密钥更改</span>
+              <span v-if="hasCustomTdtKey" class="tk-dot" title="当前使用自定义密钥"></span>
+            </button>
+
+            <div
+              v-if="tkPopoverOpen"
+              class="mobile-sheet-backdrop"
+              @click="tkPopoverOpen = false"
+            ></div>
+
+            <transition name="el-zoom-in-top">
+              <div v-show="tkPopoverOpen" class="tk-popover" @click.stop>
+                <div class="popover-header">
+                  <span class="popover-title">天地图密钥更改</span>
+                  <button
+                    type="button"
+                    class="popover-close"
+                    title="关闭"
+                    @click="tkPopoverOpen = false"
+                  >
+                    <el-icon><Close /></el-icon>
+                  </button>
+                </div>
+                <div class="popover-form">
+                  <el-input
+                    ref="tkInputRef"
+                    v-model="tkInput"
+                    size="small"
+                    placeholder="请输入新的天地图密钥"
+                    clearable
+                    @keyup.enter="applyTdtKey"
+                  >
+                    <template #prefix>
+                      <el-icon><Key /></el-icon>
+                    </template>
+                  </el-input>
+                  <el-button
+                    type="primary"
+                    size="small"
+                    :disabled="!tkInput.trim()"
+                    @click="applyTdtKey"
+                  >应用</el-button>
+                </div>
+                <div class="popover-footer">
+                  <span class="popover-hint">输入新密钥后将自动刷新地图瓦片</span>
+                  <el-button
+                    v-if="hasCustomTdtKey"
+                    link
+                    type="primary"
+                    size="small"
+                    @click="resetTdtKey"
+                  >恢复默认</el-button>
+                </div>
+              </div>
+            </transition>
+          </div>
+
+          <!-- 移动端“更多”溢出菜单 -->
+          <div ref="moreMenuRef" class="mobile-more-wrap">
+            <button
+              type="button"
+              class="more-trigger"
+              :class="{ active: moreMenuOpen }"
+              title="更多功能"
+              @click="moreMenuOpen = !moreMenuOpen"
+            >
+              <el-icon><MoreFilled /></el-icon>
+              <span>更多</span>
+            </button>
+
+            <div
+              v-if="moreMenuOpen"
+              class="mobile-sheet-backdrop"
+              @click="moreMenuOpen = false"
+            ></div>
+
+            <transition name="el-zoom-in-top">
+              <div v-show="moreMenuOpen" class="mobile-more-menu" @click.stop>
+                <a
+                  class="more-menu-item"
+                  href="https://lbs.amap.com/tools/picker"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @click="moreMenuOpen = false"
+                >
+                  <span>高德坐标拾取</span>
+                  <el-icon><TopRight /></el-icon>
+                </a>
+                <a
+                  class="more-menu-item"
+                  href="https://api.map.baidu.com/lbsapi/getpoint/index.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @click="moreMenuOpen = false"
+                >
+                  <span>百度坐标拾取</span>
+                  <el-icon><TopRight /></el-icon>
+                </a>
+                <div class="more-menu-divider"></div>
                 <button
                   type="button"
-                  class="popover-close"
-                  title="关闭"
-                  @click="tkPopoverOpen = false"
+                  class="more-menu-item"
+                  @click="toggleOtherCoordsFromMenu"
                 >
-                  <el-icon><Close /></el-icon>
+                  <span>{{ showOtherCoords ? '隐藏高德/百度坐标' : '显示高德/百度坐标' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="more-menu-item"
+                  :disabled="!pickedPoints.length"
+                  @click="exportCsvFromMenu"
+                >
+                  <span>导出为 .csv</span>
+                  <el-icon><Download /></el-icon>
+                </button>
+                <button
+                  type="button"
+                  class="more-menu-item danger"
+                  :disabled="!pickedPoints.length"
+                  @click="clearAllFromMenu"
+                >
+                  <span>清空点位</span>
+                  <el-icon><Delete /></el-icon>
                 </button>
               </div>
-              <div class="popover-form">
-                <el-input
-                  ref="tkInputRef"
-                  v-model="tkInput"
-                  size="small"
-                  placeholder="请输入新的天地图密钥"
-                  clearable
-                  @keyup.enter="applyTdtKey"
-                >
-                  <template #prefix>
-                    <el-icon><Key /></el-icon>
-                  </template>
-                </el-input>
-                <el-button
-                  type="primary"
-                  size="small"
-                  :disabled="!tkInput.trim()"
-                  @click="applyTdtKey"
-                >应用</el-button>
-              </div>
-              <div class="popover-footer">
-                <span class="popover-hint">输入新密钥后将自动刷新地图瓦片</span>
-                <el-button
-                  v-if="hasCustomTdtKey"
-                  link
-                  type="primary"
-                  size="small"
-                  @click="resetTdtKey"
-                >恢复默认</el-button>
-              </div>
-            </div>
-          </transition>
+            </transition>
+          </div>
+        </div>
+      </div>
+
+      <span class="header-divider"></span>
+
+      <div class="search-panel-wrap">
+        <div class="search-toolbar">
+          <el-radio-group v-model="searchMode" @change="handleModeChange">
+            <el-radio-button value="coord">坐标定位</el-radio-button>
+            <el-radio-button value="poi">POI 搜索</el-radio-button>
+          </el-radio-group>
+
+          <el-input
+            v-model="searchKeyword"
+            class="search-input"
+            :placeholder="searchMode === 'coord' ? '输入经度,纬度跳转 (例: 116.4074, 39.9042)' : '输入关键字搜索地点 (例: 故宫)'"
+            clearable
+            @focus="handleSearchFocus"
+            @blur="handleSearchBlur"
+            @keyup.enter="handleSearch"
+          />
+
+          <el-button
+            type="primary"
+            class="search-submit-btn"
+            :loading="searchMode === 'poi' && poiLoading"
+            @click="handleSearch"
+          >{{ searchMode === 'coord' ? '定位' : '搜索' }}</el-button>
         </div>
 
-        <span class="header-divider"></span>
-
-        <div class="search-panel-wrap">
-          <div class="search-toolbar">
-            <el-radio-group v-model="searchMode" @change="handleModeChange">
-              <el-radio-button value="coord">坐标定位</el-radio-button>
-              <el-radio-button value="poi">POI 搜索</el-radio-button>
-            </el-radio-group>
-
-            <el-input
-              v-model="searchKeyword"
-              class="search-input"
-              :placeholder="searchMode === 'coord' ? '输入经度,纬度跳转 (例: 116.4074, 39.9042)' : '输入关键字搜索地点 (例: 故宫)'"
-              clearable
-              @keyup.enter="handleSearch"
-            />
-
-            <el-button
-              type="primary"
-              :loading="searchMode === 'poi' && poiLoading"
-              @click="handleSearch"
-            >{{ searchMode === 'coord' ? '定位' : '搜索' }}</el-button>
+        <!-- POI 搜索结果面板（桌面端下拉 / 移动端底部全宽面板） -->
+        <div
+          v-if="searchMode === 'poi' && (poiLoading || poiError || poiSearched)"
+          class="poi-backdrop"
+          @click="clearPoiResults"
+        ></div>
+        <div v-if="searchMode === 'poi' && (poiLoading || poiError || poiSearched)" class="poi-results">
+          <div class="poi-results-header">
+            <span>{{ poiLoading ? '搜索中...' : (poiError ? '搜索失败' : `搜索结果（${poiResults.length}）`) }}</span>
+            <el-button link :icon="Close" @click="clearPoiResults" />
           </div>
-
-          <!-- POI 搜索结果下拉面板 -->
-          <div v-if="searchMode === 'poi' && (poiLoading || poiError || poiSearched)" class="poi-results">
-            <div class="poi-results-header">
-              <span>{{ poiLoading ? '搜索中...' : (poiError ? '搜索失败' : `搜索结果（${poiResults.length}）`) }}</span>
-              <el-button link :icon="Close" @click="clearPoiResults" />
-            </div>
-            <el-alert
-              v-if="poiError"
-              class="poi-alert"
-              :title="poiError"
-              type="error"
-              :closable="false"
-              show-icon
-            />
-            <el-empty
-              v-else-if="!poiLoading && !poiResults.length"
-              class="poi-empty"
-              description="未找到相关地点"
-              :image-size="60"
-            />
-            <el-scrollbar v-if="poiResults.length" max-height="400px">
-              <ul ref="poiListRef" class="poi-list">
-                <li
-                  v-for="(poi, index) in poiResults"
-                  :key="poi.id"
-                  class="poi-item"
-                  :class="{ active: activePoiId === poi.id }"
-                  @click="selectPoi(poi)"
-                >
-                  <span class="poi-index">{{ index + 1 }}</span>
-                  <div class="poi-info">
-                    <div class="poi-name">{{ poi.name }}</div>
-                    <div class="poi-address">{{ poi.address || poi.typeName || '暂无地址信息' }}</div>
-                  </div>
-                </li>
-              </ul>
-            </el-scrollbar>
-          </div>
+          <el-alert
+            v-if="poiError"
+            class="poi-alert"
+            :title="poiError"
+            type="error"
+            :closable="false"
+            show-icon
+          />
+          <el-empty
+            v-else-if="!poiLoading && !poiResults.length"
+            class="poi-empty"
+            description="未找到相关地点"
+            :image-size="60"
+          />
+          <el-scrollbar v-if="poiResults.length" class="poi-scrollbar" max-height="400px">
+            <ul ref="poiListRef" class="poi-list">
+              <li
+                v-for="(poi, index) in poiResults"
+                :key="poi.id"
+                class="poi-item"
+                :class="{ active: activePoiId === poi.id }"
+                @click="selectPoi(poi)"
+              >
+                <span class="poi-index">{{ index + 1 }}</span>
+                <div class="poi-info">
+                  <div class="poi-name">{{ poi.name }}</div>
+                  <div class="poi-address">{{ poi.address || poi.typeName || '暂无地址信息' }}</div>
+                </div>
+              </li>
+            </ul>
+          </el-scrollbar>
         </div>
       </div>
     </header>
 
-    <!-- 主体区域：左侧地图 + 右侧多点坐标表格栏 -->
+    <!-- 主体区域：地图 + 桌面端右侧栏 / 移动端底部抽屉 -->
     <div class="main-body">
       <div class="map-wrapper">
         <div ref="mapContainer" class="map-view" :class="{ 'is-3d': viewMode === '3d' }"></div>
 
-        <!-- 右下角垂直圆形悬浮工具栏：2D/3D 切换 & 底图切换 -->
-        <div class="map-fab-controls">
+        <!-- 地图右下角垂直圆形悬浮工具栏：2D/3D 切换 & 底图切换 -->
+        <div
+          class="map-fab-controls"
+          :class="{ 'is-drawer-open': drawerState !== 'collapsed' }"
+        >
           <el-tooltip
             :content="viewMode === '2d' ? '切换为 3D 地球视图' : '切换为 2D 平面视图'"
             placement="left"
@@ -185,7 +277,7 @@
           </el-tooltip>
         </div>
 
-        <!-- 侧边栏收起/展开把手 -->
+        <!-- 桌面/平板侧边栏收起/展开把手 -->
         <button
           type="button"
           class="sidebar-toggle"
@@ -199,8 +291,83 @@
         </button>
       </div>
 
-      <!-- 右侧坐标拾取列表侧边栏 -->
-      <aside class="coord-sidebar" :class="{ wide: showOtherCoords, collapsed: sidebarCollapsed }">
+      <!-- 坐标拾取面板（桌面/平板为右侧栏，移动端为三态底部抽屉） -->
+      <aside
+        class="coord-sidebar"
+        :class="[
+          { wide: showOtherCoords, collapsed: sidebarCollapsed },
+          `drawer-${drawerState}`
+        ]"
+      >
+        <!-- 移动端底部抽屉顶部把手与摘要栏 -->
+        <div
+          class="mobile-drawer-header"
+          @touchstart.passive="onDrawerTouchStart"
+          @touchmove.passive="onDrawerTouchMove"
+          @touchend="onDrawerTouchEnd"
+          @click="onDrawerHeaderClick"
+        >
+          <div class="drawer-pill" aria-hidden="true"></div>
+          <div class="drawer-summary-row">
+            <div class="drawer-summary-info">
+              <span class="point-count">共 {{ pickedPoints.length }} 点</span>
+              <span class="drawer-active-coord">
+                {{ activeCoordText || '轻点地图拾取坐标' }}
+              </span>
+            </div>
+            <div class="drawer-summary-actions" @click.stop>
+              <el-button
+                v-if="drawerState === 'collapsed' && activeCoordText"
+                size="small"
+                text
+                type="primary"
+                :icon="CopyDocument"
+                @click="copyText(activeCoordText)"
+              >复制</el-button>
+              <el-button
+                v-if="drawerState === 'collapsed'"
+                size="small"
+                type="primary"
+                plain
+                @click="setDrawerState('half')"
+              >
+                展开
+                <el-icon class="el-icon--right"><ArrowUp /></el-icon>
+              </el-button>
+              <template v-else-if="drawerState === 'half'">
+                <el-button
+                  size="small"
+                  plain
+                  @click="setDrawerState('full')"
+                >全屏</el-button>
+                <el-button
+                  size="small"
+                  plain
+                  @click="setDrawerState('collapsed')"
+                >
+                  收起
+                  <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                </el-button>
+              </template>
+              <template v-else>
+                <el-button
+                  size="small"
+                  plain
+                  @click="setDrawerState('half')"
+                >半屏</el-button>
+                <el-button
+                  size="small"
+                  plain
+                  @click="setDrawerState('collapsed')"
+                >
+                  收起
+                  <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                </el-button>
+              </template>
+            </div>
+          </div>
+        </div>
+
         <div class="sidebar-top">
           <el-input
             :model-value="activeCoordText"
@@ -216,7 +383,7 @@
         <div class="sidebar-toolbar">
           <div class="toolbar-left">
             <el-checkbox v-model="showOtherCoords">显示高德/百度</el-checkbox>
-            <span class="point-count">共 {{ pickedPoints.length }} 点</span>
+            <span class="point-count desktop-point-count">共 {{ pickedPoints.length }} 点</span>
           </div>
           <div class="toolbar-actions">
             <el-button
@@ -237,6 +404,7 @@
           </div>
         </div>
 
+        <!-- 桌面/平板横向表格 -->
         <div class="sidebar-table">
           <el-table
             ref="tableRef"
@@ -307,6 +475,59 @@
             </el-table-column>
           </el-table>
         </div>
+
+        <!-- 移动端纵向点位卡片列表 -->
+        <div class="mobile-point-list">
+          <div v-if="!pickedPoints.length" class="mobile-empty">
+            轻点地图即可持续添加坐标点位
+          </div>
+          <div
+            v-for="(row, index) in pickedPoints"
+            :key="row.id"
+            class="point-card"
+            :class="{ active: activePointId === row.id }"
+            @click="setActivePoint(row.id)"
+          >
+            <div class="point-card-main">
+              <span class="point-card-index">{{ index + 1 }}</span>
+              <div class="point-card-coords">
+                <span class="coord-system-tag">天地图</span>
+                <span class="coord-text">{{ formatCoord(row.lng, row.lat) }}</span>
+              </div>
+            </div>
+
+            <div v-if="showOtherCoords" class="point-card-extra">
+              <div class="extra-coord-row">
+                <span class="coord-system-tag amap">高德</span>
+                <span class="coord-text">{{ formatCoord(row.gcjLng, row.gcjLat) }}</span>
+                <el-button
+                  link
+                  type="primary"
+                  :icon="CopyDocument"
+                  title="复制高德坐标"
+                  @click.stop="copyText(formatCoord(row.gcjLng, row.gcjLat))"
+                />
+              </div>
+              <div class="extra-coord-row">
+                <span class="coord-system-tag baidu">百度</span>
+                <span class="coord-text">{{ formatCoord(row.bdLng, row.bdLat) }}</span>
+                <el-button
+                  link
+                  type="primary"
+                  :icon="CopyDocument"
+                  title="复制百度坐标"
+                  @click.stop="copyText(formatCoord(row.bdLng, row.bdLat))"
+                />
+              </div>
+            </div>
+
+            <div class="point-card-actions" @click.stop>
+              <el-button size="small" text type="primary" :icon="Aim" @click="locatePoint(row)">定位</el-button>
+              <el-button size="small" text type="primary" :icon="CopyDocument" @click="copyText(formatCoord(row.lng, row.lat))">复制</el-button>
+              <el-button size="small" text type="danger" :icon="Delete" @click="removePoint(row.id)">移除</el-button>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
   </div>
@@ -317,7 +538,21 @@ import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { ElMessage } from 'element-plus'
-import { ArrowLeft, ArrowRight, Close, CopyDocument, Delete, Download, Key, MapLocation } from '@element-plus/icons-vue'
+import {
+  Aim,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Close,
+  CopyDocument,
+  Delete,
+  Download,
+  Key,
+  MapLocation,
+  MoreFilled,
+  TopRight
+} from '@element-plus/icons-vue'
 import { wgs84ToGcj02, wgs84ToBd09 } from './utils/coordTransform'
 import { exportPointsToCsv } from './utils/exportCsv'
 
@@ -327,10 +562,13 @@ const mapContainer = ref(null)
 const viewMode = ref('2d')
 const currentLayer = ref('vec')
 const sidebarCollapsed = ref(false)
+const drawerState = ref('collapsed') // 移动端底部抽屉状态：collapsed | half | full
 const pickedPoints = ref([])
 const activePointId = ref(null)
 const showOtherCoords = ref(false)
 const tableRef = ref(null)
+const moreMenuOpen = ref(false)
+const moreMenuRef = ref(null)
 
 // 搜索方式：coord = 经纬度定位，poi = 关键字搜索
 const searchMode = ref('coord')
@@ -357,6 +595,91 @@ let nextPointId = 1
 const pointMarkers = new Map()
 let poiMarkers = []
 let mapResizeObserver = null
+let resizeTimer = null
+let isDraggingMarker = false
+let lastMarkerDragEndAt = 0
+let drawerTouchStartY = 0
+let drawerTouchDeltaY = 0
+let drawerTouchMoved = false
+
+function isMobileViewport() {
+  return typeof window !== 'undefined' && window.innerWidth < 768
+}
+
+function scheduleMapResize() {
+  nextTick(() => {
+    map?.resize()
+  })
+  if (resizeTimer) clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => {
+    map?.resize()
+  }, 260)
+}
+
+function setDrawerState(state) {
+  drawerState.value = state
+  scheduleMapResize()
+}
+
+function onDrawerTouchStart(e) {
+  if (!e.touches?.length) return
+  drawerTouchStartY = e.touches[0].clientY
+  drawerTouchDeltaY = 0
+  drawerTouchMoved = false
+}
+
+function onDrawerTouchMove(e) {
+  if (!e.touches?.length) return
+  drawerTouchDeltaY = e.touches[0].clientY - drawerTouchStartY
+  if (Math.abs(drawerTouchDeltaY) > 10) {
+    drawerTouchMoved = true
+  }
+}
+
+function onDrawerTouchEnd() {
+  if (!drawerTouchMoved) return
+  if (drawerTouchDeltaY < -36) {
+    // 向上滑动展开
+    setDrawerState(drawerState.value === 'collapsed' ? 'half' : 'full')
+  } else if (drawerTouchDeltaY > 36) {
+    // 向下滑动收起
+    setDrawerState(drawerState.value === 'full' ? 'half' : 'collapsed')
+  }
+  drawerTouchDeltaY = 0
+}
+
+function onDrawerHeaderClick() {
+  if (drawerTouchMoved) {
+    drawerTouchMoved = false
+    return
+  }
+  if (drawerState.value === 'collapsed') {
+    setDrawerState('half')
+  }
+}
+
+function handleSearchFocus() {
+  scheduleMapResize()
+}
+
+function handleSearchBlur() {
+  scheduleMapResize()
+}
+
+function toggleOtherCoordsFromMenu() {
+  showOtherCoords.value = !showOtherCoords.value
+  moreMenuOpen.value = false
+}
+
+function exportCsvFromMenu() {
+  moreMenuOpen.value = false
+  handleExportCsv()
+}
+
+function clearAllFromMenu() {
+  moreMenuOpen.value = false
+  clearAllPoints()
+}
 
 // 天地图服务端 Token (tk)，优先使用浏览器端本地保存的自定义密钥，其次读取 VITE_TDT_KEY
 // 注意：需在国家地理信息公共服务平台 (https://console.tianditu.gov.cn/) 申请「浏览器端」Token
@@ -432,6 +755,9 @@ function resetTdtKey() {
 function handleTkOutsideClick(e) {
   if (tkPopoverOpen.value && !tkChangeRef.value?.contains(e.target)) {
     tkPopoverOpen.value = false
+  }
+  if (moreMenuOpen.value && !moreMenuRef.value?.contains(e.target)) {
+    moreMenuOpen.value = false
   }
 }
 
@@ -632,6 +958,10 @@ function addPoint(lng, lat) {
     .setLngLat([lng, lat])
     .addTo(map)
 
+  marker.on('dragstart', () => {
+    isDraggingMarker = true
+  })
+
   marker.on('dragend', () => {
     const pos = marker.getLngLat()
     const target = pickedPoints.value.find(p => p.id === id)
@@ -639,16 +969,50 @@ function addPoint(lng, lat) {
       Object.assign(target, createPointData(id, pos.lng, pos.lat))
     }
     setActivePoint(id)
+    isDraggingMarker = false
+    lastMarkerDragEndAt = Date.now()
   })
 
   pointMarkers.set(id, marker)
   setActivePoint(id)
 }
 
+// 计算移动端底部遮挡高度（抽屉或 POI 底部面板），确保定位点位落在可见地图区域中心
+function getMobileBottomPadding() {
+  if (!isMobileViewport() || !mapContainer.value) return 0
+  const mapHeight = mapContainer.value.clientHeight
+  const viewportHeight = window.innerHeight
+  let occupied = 0
+
+  if (searchMode.value === 'poi' && (poiLoading.value || poiError.value || poiSearched.value)) {
+    occupied = Math.round(viewportHeight * 0.6)
+  } else if (drawerState.value === 'half') {
+    const isLandscape = viewportHeight <= 500 && window.innerWidth > viewportHeight
+    occupied = Math.round(viewportHeight * (isLandscape ? 0.62 : 0.5))
+  } else if (drawerState.value === 'collapsed') {
+    occupied = 64
+  }
+
+  return Math.max(0, Math.min(occupied, mapHeight - 80))
+}
+
+function flyToVisibleCenter(lng, lat, targetZoom) {
+  if (!map) return
+  const bottomPadding = getMobileBottomPadding()
+  map.flyTo({
+    center: [lng, lat],
+    zoom: targetZoom,
+    padding: bottomPadding > 0 ? { top: 0, right: 0, left: 0, bottom: bottomPadding } : { top: 0, right: 0, left: 0, bottom: 0 }
+  })
+}
+
 // 定位到指定点位
 function locatePoint(point) {
   setActivePoint(point.id)
-  map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 14) })
+  if (isMobileViewport() && drawerState.value === 'full') {
+    setDrawerState('half')
+  }
+  flyToVisibleCenter(point.lng, point.lat, Math.max(map.getZoom(), 14))
 }
 
 // 移除单个点位并重新编号
@@ -681,7 +1045,7 @@ function handleJump() {
   if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
     const [lng, lat] = parts
     addPoint(lng, lat)
-    map.flyTo({ center: [lng, lat], zoom: 14 })
+    flyToVisibleCenter(lng, lat, 14)
   } else {
     ElMessage.warning('请输入正确的格式，例如：116.4074, 39.9042')
   }
@@ -804,7 +1168,7 @@ function selectPoi(poi) {
   updateActivePoiMarker()
   scrollActivePoiIntoView()
   addPoint(poi.lng, poi.lat)
-  map.flyTo({ center: [poi.lng, poi.lat], zoom: Math.max(map.getZoom(), 15) })
+  flyToVisibleCenter(poi.lng, poi.lat, Math.max(map.getZoom(), 15))
 }
 
 // 若选中项不在下拉框可视区域内，则滚动到该项
@@ -884,8 +1248,11 @@ onMounted(() => {
     mapResizeObserver.observe(mapContainer.value)
   }
 
-  // 点击地图持续添加拾取点位
+  // 点击地图持续添加拾取点位（拖拽标注时不触发新增）
   map.on('click', (e) => {
+    if (isDraggingMarker || Date.now() - lastMarkerDragEndAt < 250) {
+      return
+    }
     addPoint(e.lngLat.lng, e.lngLat.lat)
   })
 
@@ -894,6 +1261,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('click', handleTkOutsideClick)
+  if (resizeTimer) {
+    clearTimeout(resizeTimer)
+    resizeTimer = null
+  }
   if (mapResizeObserver) {
     mapResizeObserver.disconnect()
     mapResizeObserver = null
@@ -909,10 +1280,13 @@ onUnmounted(() => {
 
 <style scoped>
 .coordinate-picker-app {
+  --mobile-drawer-collapsed-h: 64px;
   display: flex;
   flex-direction: column;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .app-header {
@@ -922,9 +1296,20 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 0 20px;
-  z-index: 10;
+  z-index: 20;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  flex-shrink: 0;
+}
+
+.header-top-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .brand {
@@ -934,18 +1319,27 @@ onUnmounted(() => {
   font-size: 17px;
   font-weight: 600;
   color: #1f1f1f;
+  min-width: 0;
+}
+
+.brand .title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-left {
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .header-links {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: 28px;
+  margin-left: 24px;
+  flex-shrink: 0;
 }
 
 .header-links :deep(.el-link) {
@@ -960,10 +1354,11 @@ onUnmounted(() => {
   background: #edf2ff;
 }
 
-.header-right {
+.header-top-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .header-divider {
@@ -971,6 +1366,14 @@ onUnmounted(() => {
   height: 18px;
   background: #e4e7ed;
   flex-shrink: 0;
+}
+
+.mobile-more-wrap,
+.mobile-sheet-backdrop,
+.poi-backdrop,
+.mobile-drawer-header,
+.mobile-point-list {
+  display: none;
 }
 
 /* 更改天地图密钥触发按钮与浮层 */
@@ -1357,6 +1760,507 @@ onUnmounted(() => {
   justify-content: center;
   gap: 4px;
 }
+
+/* ================= 平板断点（768px ~ 1120px） ================= */
+@media (max-width: 1120px) and (min-width: 768px) {
+  .app-header {
+    height: auto;
+    min-height: 54px;
+    padding: 8px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .header-links {
+    margin-left: 14px;
+    gap: 6px;
+  }
+
+  .header-divider {
+    display: none;
+  }
+
+  .search-panel-wrap {
+    width: 100%;
+  }
+
+  .search-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .coord-sidebar {
+    width: min(44vw, 420px);
+  }
+
+  .coord-sidebar.wide {
+    width: min(58vw, 680px);
+  }
+}
+
+/* ================= 移动端断点（< 768px） ================= */
+@media (max-width: 767px) {
+  .app-header {
+    height: auto;
+    padding: 8px 12px 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .header-top-row {
+    width: 100%;
+  }
+
+  .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+
+  .header-links,
+  .header-divider,
+  .tk-trigger-label {
+    display: none;
+  }
+
+  .tk-trigger {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    position: relative;
+  }
+
+  .tk-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin-left: 0;
+  }
+
+  .mobile-more-wrap {
+    display: flex;
+    position: relative;
+  }
+
+  .more-trigger {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #4e5969;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .more-trigger.active {
+    color: #1677ff;
+    border-color: #1677ff;
+    background: #e6f4ff;
+  }
+
+  .mobile-sheet-backdrop,
+  .poi-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.36);
+    z-index: 35;
+  }
+
+  /* 移动端密钥弹层全宽顶部卡片 */
+  .tk-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 56px;
+    width: auto;
+    max-width: none;
+    padding: 14px 16px;
+    z-index: 40;
+  }
+
+  .popover-form :deep(.el-input__inner) {
+    font-size: 16px;
+  }
+
+  /* 移动端“更多”溢出菜单 */
+  .mobile-more-menu {
+    position: fixed;
+    right: 12px;
+    top: 56px;
+    width: 210px;
+    background: #ffffff;
+    border: 1px solid #e4e7ed;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+    padding: 6px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .more-menu-item {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #1f2329;
+    font-family: inherit;
+    font-size: 14px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .more-menu-item:active {
+    background: #f5f7fa;
+  }
+
+  .more-menu-item.danger {
+    color: #f56c6c;
+  }
+
+  .more-menu-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .more-menu-divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 4px 6px;
+  }
+
+  /* 移动端第二行搜索栏 */
+  .search-panel-wrap {
+    width: 100%;
+  }
+
+  .search-toolbar {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .search-toolbar :deep(.el-radio-group) {
+    flex-shrink: 0;
+  }
+
+  .search-toolbar :deep(.el-radio-button__inner) {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .search-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* 防止 iOS Safari 聚焦输入框时自动缩放 */
+  .search-input :deep(.el-input__inner),
+  .sidebar-top :deep(.el-input__inner) {
+    font-size: 16px;
+  }
+
+  .search-submit-btn {
+    flex-shrink: 0;
+    padding: 8px 12px;
+  }
+
+  /* POI 搜索结果在移动端改为全宽底部面板 */
+  .poi-results {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 60dvh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 40;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+  }
+
+  .poi-results :deep(.el-scrollbar) {
+    max-height: calc(60dvh - 48px - env(safe-area-inset-bottom)) !important;
+  }
+
+  .poi-item {
+    padding: 12px 14px;
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+
+  /* 2D/3D 与底图按钮避开底部抽屉、比例尺与安全区 */
+  .map-fab-controls {
+    right: 12px;
+    bottom: calc(var(--mobile-drawer-collapsed-h) + 14px + env(safe-area-inset-bottom));
+    gap: 8px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .map-fab-controls.is-drawer-open {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+  }
+
+  /* 移动端三态底部坐标抽屉 */
+  .coord-sidebar,
+  .coord-sidebar.wide,
+  .coord-sidebar.collapsed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100% !important;
+    border-left: none;
+    border-top: 1px solid #e4e7ed;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.14);
+    z-index: 25;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .coord-sidebar.drawer-collapsed {
+    height: calc(var(--mobile-drawer-collapsed-h) + env(safe-area-inset-bottom));
+  }
+
+  .coord-sidebar.drawer-half {
+    height: 50dvh;
+  }
+
+  .coord-sidebar.drawer-full {
+    height: calc(100dvh - 52px);
+  }
+
+  .coord-sidebar.drawer-collapsed .sidebar-top,
+  .coord-sidebar.drawer-collapsed .sidebar-toolbar,
+  .coord-sidebar.drawer-collapsed .mobile-point-list {
+    display: none;
+  }
+
+  .mobile-drawer-header {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 12px 8px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: pan-y;
+  }
+
+  .drawer-pill {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: #dcdfe6;
+    margin: 0 auto 6px;
+  }
+
+  .drawer-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+  }
+
+  .drawer-summary-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .drawer-active-coord {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    color: #262626;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .drawer-summary-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .desktop-point-count,
+  .sidebar-table {
+    display: none;
+  }
+
+  .sidebar-top {
+    padding: 10px 12px 8px;
+  }
+
+  .sidebar-toolbar {
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+
+  /* 移动端点位卡片列表 */
+  .mobile-point-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 12px 14px;
+    background: #f7f8fa;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-empty {
+    text-align: center;
+    color: #8c8c8c;
+    font-size: 13px;
+    padding: 28px 12px;
+  }
+
+  .point-card {
+    background: #ffffff;
+    border: 1px solid #ebeef5;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .point-card.active {
+    border-color: #1677ff;
+    background: #f5f9ff;
+  }
+
+  .point-card-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .point-card-index {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ff4d4f;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .point-card.active .point-card-index {
+    background: #cf1322;
+  }
+
+  .point-card-coords {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .coord-system-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1677ff;
+    background: #e6f4ff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .coord-system-tag.amap {
+    color: #0958d9;
+    background: #f0f5ff;
+  }
+
+  .coord-system-tag.baidu {
+    color: #389e0d;
+    background: #f6ffed;
+  }
+
+  .point-card-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  .extra-coord-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .extra-coord-row .coord-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .point-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    border-top: 1px solid #f2f4f7;
+    padding-top: 6px;
+  }
+}
+
+/* ================= 横屏手机适配 ================= */
+@media (max-width: 932px) and (max-height: 500px) and (orientation: landscape) {
+  .app-header {
+    padding: 4px 12px 6px;
+    gap: 4px;
+  }
+
+  .coord-sidebar.drawer-half {
+    height: 62dvh;
+  }
+
+  .coord-sidebar.drawer-full {
+    height: calc(100dvh - 44px);
+  }
+}
 </style>
 
 <style>
@@ -1455,6 +2359,7 @@ onUnmounted(() => {
   height: 0;
   position: relative;
   user-select: none;
+  touch-action: none;
 }
 
 .marker-body {
@@ -1481,6 +2386,19 @@ onUnmounted(() => {
     box-shadow 0.15s ease;
 }
 
+/* 44×44 透明触控热区，提升移动端点击与拖拽命中率 */
+.marker-badge::after {
+  content: '';
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: transparent;
+}
+
 .marker-stem,
 .marker-shadow {
   display: none;
@@ -1489,8 +2407,8 @@ onUnmounted(() => {
 
 /* 2D 拾取点位样式 */
 .picked-marker .marker-badge {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   background: #ff4d4f;
   font-size: 12px;
   cursor: grab;
@@ -1512,12 +2430,24 @@ onUnmounted(() => {
 
 /* 2D POI 搜索结果标注样式 */
 .poi-marker .marker-badge {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   background: #1890ff;
   font-size: 11px;
   cursor: pointer;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-left {
+    bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+    left: 4px !important;
+  }
+
+  .maplibregl-ctrl-top-left {
+    top: 4px !important;
+    left: 4px !important;
+  }
 }
 
 .poi-marker.active .marker-body {
