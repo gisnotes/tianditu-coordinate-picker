@@ -596,6 +596,7 @@ const pointMarkers = new Map()
 let poiMarkers = []
 let mapResizeObserver = null
 let resizeTimer = null
+let resizeRafId = null
 let isDraggingMarker = false
 let lastMarkerDragEndAt = 0
 let drawerTouchStartY = 0
@@ -1230,7 +1231,11 @@ onMounted(() => {
     zoom: 11,
     minZoom: 1,
     maxZoom: 18,
-    attributionControl: false
+    attributionControl: false,
+    trackResize: false,
+    canvasContextAttributes: {
+      preserveDrawingBuffer: true
+    }
   })
 
   map.addControl(new maplibregl.NavigationControl(), 'top-left')
@@ -1240,10 +1245,16 @@ onMounted(() => {
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
 
-  // 监听地图容器宽度变化（例如切换显示高德/百度列），保持画布自适应
+  // 监听地图容器尺寸变化：拖拽窗口期间防抖，避免频繁重设 WebGL 画布尺寸导致闪烁
   if (typeof ResizeObserver !== 'undefined' && mapContainer.value) {
     mapResizeObserver = new ResizeObserver(() => {
-      map?.resize()
+      if (resizeRafId !== null) {
+        clearTimeout(resizeRafId)
+      }
+      resizeRafId = setTimeout(() => {
+        resizeRafId = null
+        map?.resize()
+      }, 120)
     })
     mapResizeObserver.observe(mapContainer.value)
   }
@@ -1261,6 +1272,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('click', handleTkOutsideClick)
+  if (resizeRafId !== null) {
+    clearTimeout(resizeRafId)
+    resizeRafId = null
+  }
   if (resizeTimer) {
     clearTimeout(resizeTimer)
     resizeTimer = null
@@ -1625,6 +1640,7 @@ onUnmounted(() => {
 .map-view {
   width: 100%;
   height: 100%;
+  background: #f5f7fa;
 }
 
 /* 地图右下角垂直圆形悬浮工具栏 */
@@ -2264,6 +2280,12 @@ onUnmounted(() => {
 </style>
 
 <style>
+/* 缩放防抖期间保持画布铺满容器，避免边缘露白 */
+.map-view .maplibregl-canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
 /* 左上角缩放/指南针控件统一为圆角毛玻璃白底风格 */
 .maplibregl-ctrl-group {
   border-radius: 10px !important;
